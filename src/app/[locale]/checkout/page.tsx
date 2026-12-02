@@ -27,6 +27,7 @@ type AddressFields = {
 };
 
 const ADDRESS_FIELD_MAX_LENGTH = 50;
+const POSTCODE_MAX_LENGTH = 20;
 
 const emptyAddress = (): AddressFields => ({
   first_name: "",
@@ -77,7 +78,8 @@ function AddressForm({
   }, [countries, locale]);
 
   function set(key: keyof AddressFields, val: string) {
-    onChange({ ...values, [key]: key === "country" ? val : val.slice(0, ADDRESS_FIELD_MAX_LENGTH) });
+    const max = key === "postcode" ? POSTCODE_MAX_LENGTH : ADDRESS_FIELD_MAX_LENGTH;
+    onChange({ ...values, [key]: key === "country" ? val : val.slice(0, max) });
   }
 
   const inputClass =
@@ -109,7 +111,7 @@ function AddressForm({
                 ...fields,
                 address_line_1: fields.address_line_1.slice(0, ADDRESS_FIELD_MAX_LENGTH),
                 city: fields.city.slice(0, ADDRESS_FIELD_MAX_LENGTH),
-                postcode: fields.postcode.slice(0, ADDRESS_FIELD_MAX_LENGTH),
+                postcode: fields.postcode.slice(0, POSTCODE_MAX_LENGTH),
               })
             }
             maxLength={ADDRESS_FIELD_MAX_LENGTH}
@@ -126,7 +128,7 @@ function AddressForm({
         </div>
         <div>
           <label className={labelClass}>{t("postcode")}</label>
-          <input required maxLength={ADDRESS_FIELD_MAX_LENGTH} className={inputClass} value={values.postcode} onChange={(e) => set("postcode", e.target.value)} />
+          <input required maxLength={POSTCODE_MAX_LENGTH} className={inputClass} value={values.postcode} onChange={(e) => set("postcode", e.target.value)} />
         </div>
         <div className="col-span-2">
           <label className={labelClass}>{t("country")}</label>
