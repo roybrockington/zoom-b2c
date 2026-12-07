@@ -5,11 +5,12 @@ import { usePathname, useRouter } from "@i18n/navigation";
 import { useEffect } from "react";
 import { useAuth } from "../../components/AuthContext";
 
-const NAV: { label: string; href: "/admin/orders" | "/admin/products" | "/admin/categories" | "/admin/coupons" | "/admin/users" }[] = [
+const NAV: { label: string; href: "/admin/orders" | "/admin/products" | "/admin/categories" | "/admin/coupons" | "/admin/slides" | "/admin/users" }[] = [
   { label: "Orders", href: "/admin/orders" },
   { label: "Products", href: "/admin/products" },
   { label: "Categories", href: "/admin/categories" },
   { label: "Coupons", href: "/admin/coupons" },
+  { label: "Slides", href: "/admin/slides" },
   { label: "Users", href: "/admin/users" },
 ];
 

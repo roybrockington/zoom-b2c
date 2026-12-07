@@ -5,50 +5,45 @@ import { Link } from "@i18n/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 
-type Slide = {
+/** A slide as returned by GET /api/hero-slides (managed in Admin → Slides). */
+export type HeroSlide = {
+  id: number;
   heading: string;
-  subheading: string;
-  linkText: string;
-  linkHref: { pathname: "/categories/[slug]" | "/products/[slug]"; params: { slug: string } };
-  imageUrl: string;
+  subheading: string | null;
+  image_url: string;
+  link_type: "category" | "product";
+  link_slug: string;
 };
 
-const slideData = [
-  {
-    heading: "ESSENTIAL SERIES",
-    subheading: "32-Bit-Float",
-    linkHref: { pathname: "/categories/[slug]" as const, params: { slug: "handy-recorders" } },
-    imageUrl: "https://media.sound-service.eu/zoom/home-slides/HARessential.webp",
-  },
-  {
-    heading: "L6 LIVETRAK",
-    subheading: "10-TRACK DIGITAL MIXER/RECORDER",
-    linkHref: { pathname: "/products/[slug]" as const, params: { slug: "livetrak-l6-eu-10-channel-mixer-recorder-eu" } },
-    imageUrl: "https://media.sound-service.eu/zoom/home-slides/L6_Livetrak_Banner.webp",
-  }
-];
+function slideHref(slide: HeroSlide) {
+  return slide.link_type === "product"
+    ? { pathname: "/products/[slug]" as const, params: { slug: slide.link_slug } }
+    : { pathname: "/categories/[slug]" as const, params: { slug: slide.link_slug } };
+}
 
 const AUTOPLAY_INTERVAL = 5000;
 
-export default function HeroSlider() {
+export default function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const t = useTranslations("home.heroSlider");
-  const slides = slideData.map(s => ({ ...s, linkText: t("showMore") }));
+  const count = slides.length;
 
   const prev = useCallback(() => {
-    setCurrent((c) => (c - 1 + slides.length) % slides.length);
-  }, []);
+    setCurrent((c) => (c - 1 + count) % count);
+  }, [count]);
 
   const next = useCallback(() => {
-    setCurrent((c) => (c + 1) % slides.length);
-  }, []);
+    setCurrent((c) => (c + 1) % count);
+  }, [count]);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || count < 2) return;
     const id = setInterval(next, AUTOPLAY_INTERVAL);
     return () => clearInterval(id);
-  }, [paused, next]);
+  }, [paused, next, count]);
+
+  if (count === 0) return null;
 
   return (
     <div
@@ -62,10 +57,10 @@ export default function HeroSlider() {
         style={{ transform: `translateX(-${current * 100}%)` }}
       >
         {slides.map((slide, i) => (
-          <div key={i} className="relative w-full shrink-0">
+          <div key={slide.id} className="relative w-full shrink-0">
             <div className="relative h-[420px] w-full sm:h-[500px] lg:h-[560px]">
               <Image
-                src={slide.imageUrl}
+                src={slide.image_url}
                 alt={slide.heading}
                 fill
                 priority={i === 0}
@@ -79,17 +74,19 @@ export default function HeroSlider() {
             {/* Text content */}
             <div className="absolute inset-0 flex items-center">
               <div className="mx-auto w-full max-w-7xl px-6 sm:px-10 lg:px-16">
-                <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-zinc-300">
-                  {slide.subheading}
-                </p>
+                {slide.subheading && (
+                  <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-zinc-300">
+                    {slide.subheading}
+                  </p>
+                )}
                 <h2 className="max-w-xl text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl">
                   {slide.heading}
                 </h2>
                 <Link
-                  href={slide.linkHref}
+                  href={slideHref(slide)}
                   className="mt-6 inline-block rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-100"
                 >
-                  {slide.linkText}
+                  {t("showMore")}
                 </Link>
               </div>
             </div>
@@ -97,6 +94,7 @@ export default function HeroSlider() {
         ))}
       </div>
 
+      {count > 1 && (<>
       {/* Prev / Next arrows */}
       <button
         onClick={prev}
@@ -130,6 +128,7 @@ export default function HeroSlider() {
           />
         ))}
       </div>
+      </>)}
     </div>
   );
 }

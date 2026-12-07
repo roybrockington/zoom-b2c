@@ -12,6 +12,7 @@ export const routing = defineRouting({
     "/admin/products": "/admin/products",
     "/admin/categories": "/admin/categories",
     "/admin/coupons": "/admin/coupons",
+    "/admin/slides": "/admin/slides",
     "/admin/users": "/admin/users",
     "/products/[slug]": {
       en: "/products/[slug]",
