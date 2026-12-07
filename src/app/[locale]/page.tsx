@@ -6,9 +6,9 @@ import WebshopProse from "../components/WebshopProse";
 import Creators from "../components/Creators";
 import CreatorProse from "../components/CreatorProse";
 
-async function getHeroSlides(): Promise<HeroSlide[]> {
+async function getHeroSlides(locale: string): Promise<HeroSlide[]> {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/hero-slides`, { next: { revalidate: 300 } });
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/hero-slides?locale=${encodeURIComponent(locale)}`, { next: { revalidate: 300 } });
     if (!res.ok) return [];
     return await res.json();
   } catch {
@@ -18,7 +18,7 @@ async function getHeroSlides(): Promise<HeroSlide[]> {
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const slides = await getHeroSlides();
+  const slides = await getHeroSlides(locale);
   return (
     <div className="w-full overflow-x-hidden">
       <HeroSlider slides={slides} />

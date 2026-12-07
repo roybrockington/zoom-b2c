@@ -5,7 +5,7 @@ import { Link } from "@i18n/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 
-/** A slide as returned by GET /api/hero-slides (managed in Admin → Slides). */
+/** A slide as returned by GET /api/hero-slides?locale=… (managed in Admin → Slides); link_slug is already in that locale. */
 export type HeroSlide = {
   id: number;
   heading: string;

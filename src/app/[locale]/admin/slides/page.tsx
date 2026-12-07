@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useAuth } from "../../../components/AuthContext";
+import LinkPicker from "./LinkPicker";
 
 const API = process.env.NEXT_PUBLIC_API_URL;
 
@@ -20,6 +21,8 @@ type Slide = {
   image_url: string;
   link_type: "category" | "product";
   link_slug: string;
+  /** Name of the linked product/category; null if it no longer exists (the slide is then not shown). */
+  link_name: string | null;
   sort_order: number;
   is_active: boolean;
 };
@@ -30,11 +33,12 @@ type FormState = {
   image_url: string;
   link_type: "category" | "product";
   link_slug: string;
+  link_name: string | null;
   is_active: boolean;
 };
 
 const emptyForm = (): FormState => ({
-  heading: "", subheading: "", image_url: "", link_type: "category", link_slug: "", is_active: true,
+  heading: "", subheading: "", image_url: "", link_type: "category", link_slug: "", link_name: null, is_active: true,
 });
 
 async function errorMessage(res: Response, fallback: string) {
@@ -83,6 +87,7 @@ export default function AdminSlidesPage() {
       image_url: slide.image_url,
       link_type: slide.link_type,
       link_slug: slide.link_slug,
+      link_name: slide.link_name,
       is_active: slide.is_active,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -130,6 +135,10 @@ export default function AdminSlidesPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
+    if (!form.link_slug) {
+      setFormError(`Choose a ${form.link_type} for the slide to link to.`);
+      return;
+    }
     if (!IMAGE_URL_PATTERN.test(form.image_url.trim())) {
       setFormError("The image must be an https URL on a sound-service.eu host.");
       return;
@@ -137,7 +146,8 @@ export default function AdminSlidesPage() {
     setSaving(true);
     try {
       const body = JSON.stringify({
-        ...form,
+        link_type: form.link_type,
+        is_active: form.is_active,
         heading: form.heading.trim(),
         subheading: form.subheading.trim() || null,
         image_url: form.image_url.trim(),
@@ -255,22 +265,25 @@ export default function AdminSlidesPage() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className={labelClass}>Links to</label>
-                <select className={inputClass} value={form.link_type} onChange={(e) => set("link_type", e.target.value as FormState["link_type"])}>
+                <select
+                  className={inputClass}
+                  value={form.link_type}
+                  onChange={(e) => setForm((f) => ({ ...f, link_type: e.target.value as FormState["link_type"], link_slug: "", link_name: null }))}
+                >
                   <option value="category">Category</option>
                   <option value="product">Product</option>
                 </select>
               </div>
               <div className="col-span-2">
-                <label className={labelClass}>{form.link_type === "product" ? "Product slug" : "Category slug"}</label>
-                <input
-                  required
-                  maxLength={255}
-                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                  title="Lowercase letters, numbers and hyphens only"
-                  className={`${inputClass} font-mono`}
-                  value={form.link_slug}
-                  onChange={(e) => set("link_slug", e.target.value.toLowerCase())}
-                  placeholder={form.link_type === "product" ? "livetrak-l6-eu-10-channel-mixer-recorder-eu" : "handy-recorders"}
+                <label className={labelClass}>{form.link_type === "product" ? "Product" : "Category"}</label>
+                <LinkPicker
+                  key={form.link_type}
+                  type={form.link_type}
+                  slug={form.link_slug}
+                  name={form.link_name}
+                  token={token}
+                  inputClass={inputClass}
+                  onChange={(slug, name) => setForm((f) => ({ ...f, link_slug: slug, link_name: name }))}
                 />
               </div>
             </div>
@@ -345,7 +358,15 @@ export default function AdminSlidesPage() {
                     {!slide.is_active && <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-zinc-500 dark:bg-zinc-800">Hidden</span>}
                   </p>
                   {slide.subheading && <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{slide.subheading}</p>}
-                  <p className="truncate font-mono text-xs text-zinc-400">/{slide.link_type === "product" ? "products" : "categories"}/{slide.link_slug}</p>
+                  {slide.link_name ? (
+                    <p className="truncate text-xs text-zinc-400">
+                      {slide.link_type === "product" ? "Product" : "Category"}: {slide.link_name}
+                    </p>
+                  ) : (
+                    <p className="truncate text-xs text-red-500">
+                      Linked {slide.link_type} &ldquo;{slide.link_slug}&rdquo; no longer exists — not shown on the homepage
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button type="button" disabled={busy || i === 0} onClick={() => move(i, -1)} aria-label={`Move "${slide.heading}" up`} className={smallBtn}>↑</button>
